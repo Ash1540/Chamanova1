@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:3000/api';
+const API_URL = 'https://chamanova.onrender.com/api';
 let token = localStorage.getItem('chamanova_token');
 let currentUser = null;
 
