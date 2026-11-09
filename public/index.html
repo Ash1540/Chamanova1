@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ChamaNova - Chama Management System</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <div id="toastContainer" class="toast-container"></div>
@@ -21,13 +22,30 @@
             </form>
             <p class="auth-link">Don't have an account? <a onclick="showRegister()">Register</a></p>
         </div>
+
         <div id="registerPage" class="auth-card" style="display:none">
-            <div class="logo"><h1>🏦 ChamaNova</h1><p>Create Your Account</p></div>
+            <div class="logo"><h1>🏦 ChamaNova</h1><p>Create or Join a Chama</p></div>
             <h2>Register</h2>
             <form id="registerForm">
                 <div class="form-group"><label>Full Name</label><input type="text" id="regName" placeholder="Enter full name" required></div>
                 <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="Enter email" required></div>
                 <div class="form-group"><label>Password</label><input type="password" id="regPassword" placeholder="Enter password" required></div>
+                <div class="form-group">
+                    <label>What would you like to do?</label>
+                    <select id="regAction" onchange="toggleChamaFields()" style="width:100%;padding:10px;border-radius:8px;">
+                        <option value="">-- Select --</option>
+                        <option value="create">Create a New Chama</option>
+                        <option value="join">Join Existing Chama</option>
+                    </select>
+                </div>
+                <div id="createChamaField" class="form-group" style="display:none">
+                    <label>Chama Name</label>
+                    <input type="text" id="regChamaName" placeholder="e.g., Umoja Savings Group">
+                </div>
+                <div id="joinChamaField" class="form-group" style="display:none">
+                    <label>Invite Code</label>
+                    <input type="text" id="regInviteCode" placeholder="e.g., ABC123" style="text-transform:uppercase">
+                </div>
                 <button type="submit" class="btn btn-primary" style="width:100%">Register</button>
             </form>
             <p class="auth-link">Already have an account? <a onclick="showLogin()">Login</a></p>
@@ -37,7 +55,7 @@
     <!-- Main App -->
     <div id="appPage" class="app-container" style="display:none">
         <aside class="sidebar">
-            <div class="logo"><h2>🏦 ChamaNova</h2><p>Management System</p></div>
+            <div class="logo"><h2>🏦 ChamaNova</h2><p id="chamaNameDisplay">Management System</p></div>
             <nav class="sidebar-nav">
                 <a href="javascript:void(0)" onclick="switchPage('dashboard')" class="active" id="nav-dashboard">📊 Dashboard</a>
                 <a href="javascript:void(0)" onclick="switchPage('members')" id="nav-members">👥 Members</a>
@@ -93,14 +111,31 @@
 
             <section id="page-reports" class="section">
                 <h2>Reports</h2>
-                <div style="margin-bottom:20px">
-                    <button class="btn btn-primary" onclick="loadReport('contributions')">Member Contributions</button>
-                    <button class="btn btn-primary" onclick="loadReport('loans')">Loan Status</button>
-                    <button class="btn btn-primary" onclick="loadReport('financial')">Financial Summary</button>
-                    <button class="btn btn-primary" onclick="loadReport('transactions')">Transactions</button>
+                <div style="margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+                    <button class="btn btn-primary" onclick="loadGroupReport()">📊 Group Report</button>
+                    <select id="memberReportSelect" onchange="loadMemberReport(this.value)" style="padding:10px;border-radius:8px;border:1px solid #e2e8f0;">
+                        <option value="">Select Member for Individual Report</option>
+                    </select>
                     <button class="btn btn-success" onclick="exportReport()">📥 Export CSV</button>
                 </div>
-                <div class="card"><h3 id="reportTitle">Select a report to view</h3><table id="reportTable"><thead><tr><th>Detail</th><th>Value</th></tr></thead><tbody></tbody></table></div>
+                <div class="stats-grid" id="reportSummary"></div>
+                <div id="groupReportSection" style="display:none">
+                    <div class="card"><h3>Monthly Contributions</h3><canvas id="contributionsChart" height="100"></canvas></div>
+                    <div class="card"><h3>Monthly Loans</h3><canvas id="loansChart" height="100"></canvas></div>
+                    <div class="card"><h3>Loan Status Breakdown</h3><canvas id="loanStatusChart" height="100"></canvas></div>
+                    <div class="card"><h3>Top Contributors</h3><canvas id="topContributorsChart" height="100"></canvas></div>
+                </div>
+                <div id="memberReportSection" style="display:none">
+                    <div class="card">
+                        <h3 id="memberReportName">Member Report</h3>
+                        <div class="stats-grid" id="memberReportSummary"></div>
+                        <canvas id="memberContributionsChart" height="100"></canvas>
+                    </div>
+                </div>
+                <div class="card" style="margin-top:20px">
+                    <h3 id="reportTitle">Tabular Report</h3>
+                    <table id="reportTable"><thead><tr><th>Detail</th><th>Value</th></tr></thead><tbody></tbody></table>
+                </div>
             </section>
 
             <section id="page-audit" class="section">

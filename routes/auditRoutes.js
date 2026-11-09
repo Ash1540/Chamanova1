@@ -3,6 +3,9 @@ const router = express.Router();
 const { getLogs } = require('../controllers/auditController');
 const { protect, authorize } = require('../middleware/auth');
 
-router.get('/', protect, authorize('admin'), getLogs);
+router.use(protect);
+router.use(authorize('admin'));
+
+router.get('/', getLogs);
 
 module.exports = router;

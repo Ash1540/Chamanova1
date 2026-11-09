@@ -24,7 +24,7 @@ app.use('/api/contributions', require('./routes/contributionRoutes'));
 app.use('/api/loans', require('./routes/loanRoutes'));
 app.use('/api/reports', require('./routes/reportRoutes'));
 app.use('/api/audit-logs', require('./routes/auditRoutes'));
-app.use('/api/mpesa', require('./routes/mpesaRoutes'));
+app.use('/api/chamas', require('./routes/chamaRoutes'));
 
 app.use((req, res) => {
     res.status(404).json({ success: false, message: 'Route not found' });

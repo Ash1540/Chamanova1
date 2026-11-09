@@ -1,9 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const { applyForLoan, getLoans, getLoan, getMemberLoans, updateLoanStatus, recordRepayment, getLoanSummary } = require('../controllers/loanController');
+const {
+    applyForLoan,
+    getLoans,
+    getLoan,
+    getMemberLoans,
+    updateLoanStatus,
+    recordRepayment,
+    getLoanSummary
+} = require('../controllers/loanController');
 const { protect, authorize } = require('../middleware/auth');
 
 router.use(protect);
+
 router.post('/', applyForLoan);
 router.get('/', getLoans);
 router.get('/summary', getLoanSummary);

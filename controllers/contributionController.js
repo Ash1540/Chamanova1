@@ -1,139 +1,78 @@
 const Contribution = require('../models/Contribution');
 const Member = require('../models/Member');
+const AuditLog = require('../models/AuditLog');
 
-// @desc    Record a contribution
-// @route   POST /api/contributions
 const recordContribution = async (req, res) => {
     try {
         const { memberId, amount, contributionDate, paymentMethod, notes } = req.body;
+        const chamaId = req.user.chama_id;
 
-        // Validation
         if (!memberId || !amount || !contributionDate) {
-            return res.status(400).json({
-                success: false,
-                message: 'Please provide memberId, amount, and contributionDate'
-            });
+            return res.status(400).json({ success: false, message: 'Please provide memberId, amount, and contributionDate' });
         }
 
-        // Check if member exists and is active
-        const member = await Member.findById(memberId);
+        const member = await Member.findById(memberId, chamaId);
         if (!member) {
-            return res.status(404).json({
-                success: false,
-                message: 'Member not found'
-            });
+            return res.status(404).json({ success: false, message: 'Member not found' });
         }
-
         if (member.status !== 'active') {
-            return res.status(400).json({
-                success: false,
-                message: 'Cannot record contribution for inactive member'
-            });
+            return res.status(400).json({ success: false, message: 'Cannot record contribution for inactive member' });
         }
 
-        // Record contribution
         const contributionId = await Contribution.create(
-            memberId,
-            amount,
-            contributionDate,
-            paymentMethod || 'cash',
-            notes || null
+            memberId, amount, contributionDate, paymentMethod || 'cash', notes || null, chamaId
         );
+        const contribution = await Contribution.findById(contributionId, chamaId);
 
-        // Get created contribution
-        const contribution = await Contribution.findById(contributionId);
+        await AuditLog.create(req.user.id, 'CONTRIBUTION_RECORDED', `Contribution ${amount} for member ${memberId}`, chamaId);
 
-        res.status(201).json({
-            success: true,
-            message: 'Contribution recorded successfully',
-            contribution
-        });
-
+        res.status(201).json({ success: true, message: 'Contribution recorded successfully', contribution });
     } catch (error) {
         console.error('Record contribution error:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Server error while recording contribution'
-        });
+        res.status(500).json({ success: false, message: 'Server error while recording contribution' });
     }
 };
 
-// @desc    Get all contributions
-// @route   GET /api/contributions
 const getContributions = async (req, res) => {
     try {
-        const contributions = await Contribution.findAll();
-
-        res.json({
-            success: true,
-            count: contributions.length,
-            contributions
-        });
+        const contributions = await Contribution.findAll(req.user.chama_id);
+        res.json({ success: true, count: contributions.length, contributions });
     } catch (error) {
         console.error('Get contributions error:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Server error while fetching contributions'
-        });
+        res.status(500).json({ success: false, message: 'Server error while fetching contributions' });
     }
 };
 
-// @desc    Get member contributions
-// @route   GET /api/contributions/member/:memberId
 const getMemberContributions = async (req, res) => {
     try {
-        const member = await Member.findById(req.params.memberId);
+        const chamaId = req.user.chama_id;
+        const member = await Member.findById(req.params.memberId, chamaId);
         if (!member) {
-            return res.status(404).json({
-                success: false,
-                message: 'Member not found'
-            });
+            return res.status(404).json({ success: false, message: 'Member not found' });
         }
-
-        const contributions = await Contribution.findByMemberId(req.params.memberId);
-        const totalContributions = await Contribution.getTotalByMember(req.params.memberId);
-
+        const contributions = await Contribution.findByMemberId(req.params.memberId, chamaId);
+        const totalAmount = await Contribution.getTotalByMember(req.params.memberId, chamaId);
         res.json({
             success: true,
             count: contributions.length,
-            totalAmount: totalContributions,
-            member: {
-                id: member.id,
-                name: member.name
-            },
+            totalAmount,
+            member: { id: member.id, name: member.name },
             contributions
         });
     } catch (error) {
         console.error('Get member contributions error:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Server error while fetching contributions'
-        });
+        res.status(500).json({ success: false, message: 'Server error while fetching contributions' });
     }
 };
 
-// @desc    Get contribution summary
-// @route   GET /api/contributions/summary
 const getContributionSummary = async (req, res) => {
     try {
-        const summary = await Contribution.getSummary();
-
-        res.json({
-            success: true,
-            summary
-        });
+        const summary = await Contribution.getSummary(req.user.chama_id);
+        res.json({ success: true, summary });
     } catch (error) {
         console.error('Get summary error:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Server error while fetching summary'
-        });
+        res.status(500).json({ success: false, message: 'Server error while fetching summary' });
     }
 };
 
-module.exports = {
-    recordContribution,
-    getContributions,
-    getMemberContributions,
-    getContributionSummary
-};
+module.exports = { recordContribution, getContributions, getMemberContributions, getContributionSummary };

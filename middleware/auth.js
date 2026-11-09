@@ -1,11 +1,9 @@
 const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
-// Protect routes - verify JWT token
 const protect = (req, res, next) => {
     let token;
 
-    // Check for token in Authorization header
     if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
         token = req.headers.authorization.split(' ')[1];
     }
@@ -18,9 +16,16 @@ const protect = (req, res, next) => {
     }
 
     try {
-        // Verify token
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         req.user = decoded;
+
+        if (!req.user.chama_id) {
+            return res.status(401).json({
+                success: false,
+                message: 'Session missing chama. Please log out and log in again.'
+            });
+        }
+
         next();
     } catch (error) {
         return res.status(401).json({
@@ -30,7 +35,6 @@ const protect = (req, res, next) => {
     }
 };
 
-// Restrict to specific roles
 const authorize = (...roles) => {
     return (req, res, next) => {
         if (!roles.includes(req.user.role)) {
